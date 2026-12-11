@@ -3,6 +3,7 @@ from sqlalchemy.orm import relationship
 from sqlalchemy import String
 from sqlalchemy import Integer
 from sqlalchemy import ForeignKey
+from sqlalchemy.dialects.postgresql import JSONB
 
 from .database import Base
 
@@ -20,6 +21,13 @@ class DutyChoosing(Base):
     __tablename__ = "duty_choosing"
 
     student_id = mapped_column(String, ForeignKey("students.id"), primary_key=True)
-    duty_point_counter = mapped_column(Integer, index=True, default=0)
+    duty_points = mapped_column(Integer, index=True, default=0)
 
     student = relationship("Student", back_populates="duty_choosing")
+
+
+class State(Base):
+    __tablename__ = "states"
+
+    key = mapped_column(String, primary_key=True)
+    value = mapped_column(JSONB, nullable=True)

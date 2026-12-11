@@ -1,40 +1,43 @@
 from ..database import engine
+from ..models import Student, DutyChoosing, State
 
-from sqlalchemy import text
+from sqlalchemy import select, desc, asc, bindparam, update
 
-async def select_duty() -> dict:
+students = Student.__table__
+duty_choosing = DutyChoosing.__table__
+states = State.__table__
+
+
+async def select_duty():
     async with engine.begin() as conn:
-        stmt_select_name = text("""
-            select name from students 
-            where id in 
-            (select student_id from duty_choosing 
-            order by duty_point_counter desc, student_id asc 
-            limit 2)
-        """)
+        stmt_select_id = (
+            select(duty_choosing)
+            .order_by(
+                desc(duty_choosing.c.duty_points),
+                asc(duty_choosing.c.student_id),
+            )
+            .limit(1)
+        )
 
-        stmt_select_id = text("""
-            select student_id from duty_choosing 
-            order by duty_point_counter desc, student_id asc 
-            limit 2
-        """)
+        stmt_select_name = (
+            select(students.c.name)
+            .where(students.c.id == bindparam("id"))
+        )
 
-        result_names = await conn.execute(stmt_select_name)
+        selected_id = await conn.execute(stmt_select_id)
+        selected_name = await conn.execute(stmt_select_name, {"id": selected_id.scalar()})
 
-        result_ids = await conn.execute(stmt_select_id)
-        raw_values = result_ids.mappings().all()
-
-        values = [row["student_id"] for row in raw_values]
+        return selected_name.scalar()
 
 
-        stmt_update_points = text("""
-            update duty_choosing 
-            set duty_point_counter = case
-                when student_id = any(:ids) then 0
-                else duty_point_counter + 1
-            end
-        """)
+# async def update_duty_points(id):
+#     async with engine.begin() as conn:
+#         stmt_update_points = text("""
+#             update duty_choosing 
+#             set duty_point_counter = case
+#                 when student_id = :id then 0
+#                 else duty_point_counter + 1
+#             end
+#         """)
 
-        await conn.execute(stmt_update_points, {"ids": values})
-
-
-        return result_names.mappings().all()
+#         await conn.execute(stmt_update_points, {"id": id})
