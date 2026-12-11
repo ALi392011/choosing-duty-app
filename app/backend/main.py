@@ -1,19 +1,18 @@
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
-import database.database as db
-from pydantic import BaseModel
+from .database.database import init_db
+
+from .database.queries.students import *
+from .database.queries.duty import *
+
+import app.backend.schemas as schemas
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    await db.init_db()
+    await init_db()
     yield
-
-
-class Student(BaseModel):
-    id: str
-    name: str
 
 
 app = FastAPI(lifespan=lifespan)
@@ -21,17 +20,17 @@ app = FastAPI(lifespan=lifespan)
 
 @app.get("/students/")
 async def read_item():
-    students = await db.read_students()
+    students = await select_students()
     return students
 
 
 @app.get("/students/duty/")
 async def get_duty():
-    duty = await db.choose_duty()
+    duty = await select_duty()
     return duty
 
 
 @app.post("/add/")
-async def add_student(student: Student):
-    await db.add_student(student.id, student.name)
+async def add_student(student: schemas.Student):
+    await insert_student(student.id, student.name)
     return student

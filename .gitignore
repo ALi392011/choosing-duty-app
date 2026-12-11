@@ -2,3 +2,4 @@
 .env
 *.egg-info
 !.env.example
+__pycache__
